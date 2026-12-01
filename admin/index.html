@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Admin — Roue Nico Pizz</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0a0a0f;color:#f6efe2;font-family:system-ui,sans-serif;padding:16px}h1{font-size:1.2rem}input,button{padding:12px;border-radius:10px;border:1px solid #ffffff2a;background:#15151d;color:#f6efe2;font-size:1rem}button{background:#d9a441;color:#1a1208;font-weight:700;border:0;cursor:pointer}
+.row{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.row input{flex:1;min-width:140px}.stats{display:flex;gap:10px;margin:12px 0}.stat{flex:1;background:#15151d;border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font-size:1.5rem;color:#d9a441}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:8px 6px;border-bottom:1px solid #ffffff14;text-align:left}.done{opacity:.5}.sm{padding:6px 10px;font-size:.85rem}</style></head><body>
+<h1>🍕 Roue Nico Pizz — Admin</h1>
+<div id="login" class="row"><input id="key" type="password" placeholder="Clé admin"><button id="ok">Entrer</button></div>
+<div id="app" hidden>
+<div class="stats"><div class="stat"><b id="n1">0</b>tirages</div><div class="stat"><b id="n2">0</b>remis</div><div class="stat"><b id="n3">0</b>à remettre</div></div>
+<div class="row"><input id="q" placeholder="Chercher un code ou un prénom"><button id="rf">Actualiser</button></div>
+<table><thead><tr><th>Date</th><th>Prénom</th><th>Lot</th><th>Code</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+<script>
+const $=i=>document.getElementById(i);let K=sessionStorage.getItem('k')||'',R=[];
+async function load(){const r=await fetch('/api/admin',{headers:{'x-admin-key':K}});if(!r.ok){sessionStorage.removeItem('k');$('login').hidden=false;$('app').hidden=true;return;}
+R=(await r.json()).rows;$('login').hidden=true;$('app').hidden=false;render();}
+function render(){const q=$('q').value.trim().toLowerCase();$('n1').textContent=R.length;$('n2').textContent=R.filter(x=>x.redeemed).length;$('n3').textContent=R.filter(x=>!x.redeemed).length;
+$('tb').innerHTML='';R.filter(x=>!q||(x.code+' '+x.name).toLowerCase().includes(q)).forEach(x=>{const tr=document.createElement('tr');if(x.redeemed)tr.className='done';
+const d=new Date(x.at).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+[d,x.name,x.prize,x.code].forEach(t=>{const td=document.createElement('td');td.textContent=t;tr.appendChild(td)});
+const td=document.createElement('td'),b=document.createElement('button');b.className='sm';b.textContent=x.redeemed?'Annuler':'Remis ✓';b.onclick=async()=>{await fetch('/api/admin',{method:'POST',headers:{'x-admin-key':K,'content-type':'application/json'},body:JSON.stringify({code:x.code,redeemed:!x.redeemed})});load()};td.appendChild(b);tr.appendChild(td);$('tb').appendChild(tr)})}
+$('ok').onclick=()=>{K=$('key').value;sessionStorage.setItem('k',K);load()};$('rf').onclick=load;$('q').oninput=render;if(K)load();
+</script></body></html>
